@@ -11,6 +11,7 @@ ENV WEBSERVER_HOME=/var/www/html \
     LOGS_TO_STDOUT=n \
     SSH_PORT=22 \
     MODE_HOST=0 \
+    NODEJS_VERSION=26 \
     DB_ROOTPASSWD=password \
     DB_HOST="" \
     DB_PASSWD=jeedom \
@@ -53,9 +54,10 @@ RUN if [[ -n ${aptCacher:-""} ]]; then \
         passwd usbutils usb.ids ca-certificates unzip sudo cron plocate tar logrotate fail2ban \
         htop vim smbclient git libexpat1 ssl-cert ffmpeg usbutils ssh espeak-ng \
         at mariadb-client mariadb-common bzip2 gpg gpg-agent gpgconf xz-utils udev jq \
-        apache2 apache2-utils npm supervisor python3-pip && \
+        apache2 apache2-utils npm supervisor python3-pip nodejs npm && \
     # Installation de Node.js via n
-    npm install -g n && n 24 && \
+    if [[ "$(dpkg --print-architecture)" == "armhf" ]]; then NODEJS_VERSION=22; fi && \
+    npm install -g n && n ${NODEJS_VERSION} && \
     # Mise à jour des certificats CA
     update-ca-certificates --fresh && \
     # Nettoyage intermédiaire

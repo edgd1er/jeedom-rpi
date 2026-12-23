@@ -46,6 +46,10 @@ on:
         required: true
         type: string
         default: "13-slim"
+      node_version:
+        description: "nodejs's version"
+        default: 26
+        type: string
 
 jobs:
   build-prepare:
@@ -59,6 +63,7 @@ jobs:
       push: ${{ inputs.push }}
       tag: ${{ inputs.tag }}
       version: ${{ inputs.version }}
+      node_version: ${{ inputs.node_version }}
     steps:
       # FIXME: can't use env object in reusable workflow inputs: https://github.com/orgs/community/discussions/26671
       - run: |
@@ -71,6 +76,7 @@ jobs:
           echo push: ${{ inputs.push }}
           echo tag: ${{ inputs.tag }}
           echo version: ${{ inputs.version }}
+          echo nodejs: ${{ inputs.node_version }}
           env
 
   github-builder:
@@ -81,24 +87,25 @@ jobs:
           id-token: write # for signing attestation(s) with GitHub OIDC Token
           #packages: write # required to push to GHCR
       with:
-          setup-qemu: true
-          cache: false
-          cache-scope: build
-          fail-fast: true
-          context: ${{ needs.build-prepare.outputs.build_context }}
-          file: ${{ needs.build-prepare.outputs.build_dockerfile }}
-          output: image
-          build-args: |
-            VERSION=${{ needs.build-prepare.outputs.version }}
-            DISTRO=${{ needs.build-prepare.outputs.distro }}
-            JDM_VERSION=${{ needs.build-prepare.outputs.jdm_version }}
-            aptCacher: ''
-          platforms: linux/amd64,linux/arm/v7,linux/arm64
-          push: ${{ needs.build-prepare.outputs.push == 'true' }}
-          set-meta-labels: true
-          meta-images: |
+        setup-qemu: true
+        cache: false
+        cache-scope: build
+        fail-fast: true
+        context: ${{ needs.build-prepare.outputs.build_context }}
+        file: ${{ needs.build-prepare.outputs.build_dockerfile }}
+        output: image
+        build-args: |
+          VERSION=${{ needs.build-prepare.outputs.version }}
+          DISTRO=${{ needs.build-prepare.outputs.distro }}
+          JDM_VERSION=${{ needs.build-prepare.outputs.jdm_version }}
+          aptCacher: ''
+          NODEJS_VERSION: ${{ needs.build-prepare.outputs.node_version }}
+        platforms: linux/amd64,linux/arm/v7,linux/arm64
+        push: ${{ needs.build-prepare.outputs.push == 'true' }}
+        set-meta-labels: true
+        meta-images: |
             ${{ github.repository_owner }}/${{ needs.build-prepare.outputs.image_name }}
-          meta-tags: |
+        meta-tags: |
             type=schedule,pattern=nightly
             type=ref,event=tag,priority=50
             # Tag personnalisé pour workflow_dispatch sur develop
@@ -108,10 +115,10 @@ jobs:
             type=raw,value=v4-latest,priority=295,enable=${{ needs.build-prepare.outputs.version == 'master' }}
             # latest
             type=raw,value=latest,enable=${{ needs.build-prepare.outputs.version == 'master' }}
-          meta-flavor: |
+        meta-flavor: |
             latest=${{ startsWith(github.ref, 'refs/tags/') }}
           # FIXME: GHCR does not support the referrers API and spams the registry with sha-tagged images when cosigned: https://github.com/docker/github-builder/issues/109
-          sign: false
+        sign: false
       secrets:
         registry-auths: |
           - registry: docker.io

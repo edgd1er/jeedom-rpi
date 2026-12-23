@@ -28,6 +28,10 @@ on:
         required: true
         default: true
         type: boolean
+      node_version:
+        description: "nodejs's version"
+        default: 26
+        type: string
 
 jobs:
   build-v4-develop:
@@ -40,4 +44,5 @@ jobs:
       version: ${{ inputs.jdm_version  || 'develop'}}
       distro: ${{ inputs.distro || '13-slim' }}
       push: ${{ inputs.push || 'true' == 'true' }}
+      node_version: ${{ inputs.node_version || '26' }}
     secrets: inherit

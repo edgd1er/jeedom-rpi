@@ -1,24 +1,21 @@
 # Jeedom-rpi
 
-![Docker buildx armhf+amd64 v3](https://github.com/edgd1er/jeedom-rpi/workflows/Docker%20buildx%20armhf+amd64%20v3/badge.svg?branch=master)
+![Docker buildx armhf+amd64 v4 stable](https://github.com/edgd1er/jeedom-rpi/workflows/Docker%20buildx%20armhf+amd64%20v4%20stable/badge.svg?branch=master)
 
-![Docker buildx armhf+amd64 v4 stable](https://github.com/edgd1er/jeedom-rpi/workflows/Docker%20buildx%20armhf+amd64%20v4%20stable/badge.svg?branch=main)
-
-![Docker buildx armhf+amd64 v4 beta](https://github.com/edgd1er/jeedom-rpi/workflows/Docker%20buildx%20armhf+amd64%20v4%20beta/badge.svg?branch=main)
+![Docker buildx armhf+amd64 v4 develop](https://github.com/edgd1er/jeedom-rpi/workflows/Docker%20buildx%20armhf+amd64%20v4%20develop/badge.svg?branch=dev)
 
 
 ![gh issues](https://badgen.net/github/open-issues/edgd1er/jeedom-rpi?icon=github&label=issues)
 ![Docker Pulls](https://badgen.net/docker/pulls/edgd1er/jeedom-rpi?icon=docker&label=pulls)
 ![Docker Stars](https://badgen.net/docker/stars/edgd1er/jeedom-rpi?icon=docker&label=stars)
 
-![Docker Size v4](https://badgen.net/docker/size/edgd1er/jeedom-rpi/v4-latest?icon=docker&label=Size%20v4)
+![Docker Size v4 amd64](https://badgen.net/docker/size/edgd1er/jeedom-rpi/v4-latest/amd64?icon=docker&label=Size%20v4%20amd64)
+![Docker Size v4 arm64](https://badgen.net/docker/size/edgd1er/jeedom-rpi/v4-latest/arm64?icon=docker&label=Size%20v4%20arm64)
 ![ImageLayers v4](https://badgen.net//docker/layers/edgd1er/jeedom-rpi?icon=docker&label=Layers%20v4)
-
-![Docker Size v3](https://badgen.net/docker/size/edgd1er/jeedom-rpi/v3-latest?icon=docker&label=Size%20v3)
-![ImageLayers v3](https://badgen.net/docker/layers/edgd1er/jeedom-rpi?icon=docker&label=Layers%20v3)
 
 A Jeedom Docker image for amd64 (PC), arm64 (Raspberry Pi 3/4), armv7 based on debian image.
 
+rpi2 (armhf) are now limited to node 22.
 
 Forked from https://github.com/CodaFog/jeedom-rpi
 
@@ -41,20 +38,13 @@ Docker tags will be labelled as branch. V4-latest, alpha, beta are dropped.
 | CI          | develop             | 13-slim / trixie    |
 
 
-/!\ Asof 2026/04/01, v4-beta docker tag is now based on bookworm (v13), and based on develop branch. In jeedom core, beta branch is abandonned.
+/!\ Asof 2026/04/01, v4-develop docker tag is now based on bookworm (v13), and based on develop branch. In jeedom core, beta branch is abandonned.
 /!\ Asof 2024/07/30, v4-latest docker tag is now based on bookworm (v12).
 https://community.jeedom.com/t/compatibilite-des-plugins-avec-debian-12-bookworm-php-8-python-3-11/126200/142
 /!\ Asof 2023/01/02, v4-latest docker tag is now based on bullseye (v11) as zwave plugin has migrated to zwave-js-ui
 plugin. v4-buster-latest (v10) is available for plugins not compatible with debian:bullseye (V11).
 
-/!\ According to jeedom, 3.3.60 will be the last update to v3.
-* technical explanation: https://wiki.alpinelinux.org/wiki/Release_Notes_for_Alpine_3.13.0#time64_requirements
-* two way to fix: https://docs.linuxserver.io/faq#libseccomp
-
-  deb files: http://ftp.debian.org/debian/pool/main/libs/libseccomp/
-
-
-Difference from fork:
+**Difference from fork:**
 
 - Update image, install a version at build time
 - Use supervisor to handle cron, apache and logs. (allow proper shutdown through PID 1 signal)
