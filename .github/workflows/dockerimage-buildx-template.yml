@@ -37,7 +37,7 @@ on:
         default: true
         type: boolean
       version:
-        description: 'develop'
+        description: 'jeedom branch'
         default: 'develop'
         required: true
         type: string
@@ -63,6 +63,7 @@ jobs:
       push: ${{ inputs.push }}
       tag: ${{ inputs.tag }}
       version: ${{ inputs.version }}
+      core_sha: ${{ steps.core-sha.outputs.sha }}
       node_version: ${{ inputs.node_version }}
     steps:
       # FIXME: can't use env object in reusable workflow inputs: https://github.com/orgs/community/discussions/26671
@@ -79,6 +80,17 @@ jobs:
           echo nodejs: ${{ inputs.node_version }}
           env
 
+      # Empreinte du core jeedom : SHA du commit de la ref demandee.
+      # Sert de cache-buster - le cache n'est invalide QUE si le core a bouge.
+      # Si VERSION est un SHA (ref immuable), l'empreinte est stable par construction.
+      - name: Resolve jeedom core commit SHA
+        id: core-sha
+        run: |
+          ref="${{ inputs.version }}"
+          sha=$(git ls-remote https://github.com/jeedom/core.git "refs/heads/${ref}" "refs/tags/${ref}" 2>/dev/null | head -1 | cut -f1) || true
+          echo "core ref '${ref}' -> sha '${sha:-introuvable, fallback sur le nom de ref}'"
+          echo "sha=${sha:-${ref}}" >> "$GITHUB_OUTPUT"
+
   github-builder:
       uses: docker/github-builder/.github/workflows/build.yml@v1
       needs: build-prepare
@@ -88,7 +100,8 @@ jobs:
           #packages: write # required to push to GHCR
       with:
           setup-qemu: true
-          cache: false
+          cache: true
+          cache-mode: min
           cache-scope: build
           fail-fast: true
           context: ${{ needs.build-prepare.outputs.build_context }}
@@ -97,7 +110,7 @@ jobs:
           build-args: |
             VERSION=${{ needs.build-prepare.outputs.version }}
             DISTRO=${{ needs.build-prepare.outputs.distro }}
-            JDM_VERSION=${{ needs.build-prepare.outputs.jdm_version }}
+            CACHEBUST=${{ needs.build-prepare.outputs.core_sha }}
             aptCacher: ''
           platforms: linux/amd64,linux/arm/v7,linux/arm64
           push: ${{ needs.build-prepare.outputs.push == 'true' }}
@@ -111,6 +124,8 @@ jobs:
             type=raw,value=develop,priority=285,enable=${{ needs.build-prepare.outputs.version == 'develop' }}
             # Tag personnalisé pour workflow_dispatch sur master
             type=raw,value=master,priority=295,enable=${{ needs.build-prepare.outputs.version == 'master' }}
+            # Tag version Jeedom : prend la valeur de jdm_version (ex. 4.6.3), branche master uniquement
+            type=raw,value=${{ needs.build-prepare.outputs.jdm_version }},priority=295,enable=${{ needs.build-prepare.outputs.version == 'master' }}
             type=raw,value=v4-latest,priority=295,enable=${{ needs.build-prepare.outputs.version == 'master' }}
             # latest
             type=raw,value=latest,enable=${{ needs.build-prepare.outputs.version == 'master' }}
@@ -127,6 +142,7 @@ jobs:
   inspect-security:
     runs-on: ubuntu-latest
     needs: [build-prepare, github-builder]
+    if: needs.build-prepare.outputs.push == 'true'
     permissions:
       contents: read # same as global permissions
       security-events: write

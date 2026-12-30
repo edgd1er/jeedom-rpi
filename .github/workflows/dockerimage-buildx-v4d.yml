@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       jdm_version:
-        description: 'master/release/develop'
+        description: 'branch jdm core master/release/develop'
         required: true
         default: 'develop'
         type: string
@@ -35,7 +35,7 @@ on:
 
 jobs:
   build-v4-develop:
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == format('refs/heads/{0}',github.event.repository.default_branch)
     uses: ./.github/workflows/dockerimage-buildx-template.yml
     with:
       image_name: ${{ inputs.image_name || 'jeedom-rpi'  }}
@@ -43,6 +43,6 @@ jobs:
       tag: ${{ inputs.jdm_version  || 'develop'}}
       version: ${{ inputs.jdm_version  || 'develop'}}
       distro: ${{ inputs.distro || '13-slim' }}
-      push: ${{ inputs.push || 'true' == 'true' }}
+      push: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
       node_version: ${{ inputs.node_version || '26' }}
     secrets: inherit
