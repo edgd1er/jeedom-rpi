@@ -6,10 +6,10 @@ on:
       jdm_version:
         description: 'jeedom tag'
         required: true
-        default: 'master'
+        default: '4.6.x'
         type: string
       version:
-        description: 'branch'
+        description: 'branch jdm core master/release/develop'
         required: true
         default: 'master'
         type: string
@@ -25,9 +25,9 @@ jobs:
     uses: ./.github/workflows/dockerimage-buildx-template.yml
     with:
       image_name: jeedom-rpi
-      jdm_version: ${{ github.event_name == 'workflow' && inputs.jdm_version  || 'master'}}
-      tag: ${{ github.event_name == 'workflow' && inputs.jdm_version  || 'master'}}
-      version: ${{ github.event_name == 'workflow' && inputs.version  || 'master'}}
+      jdm_version: ${{ github.event_name == 'workflow_dispatch' && inputs.jdm_version  || 'master'}}
+      tag: ${{ github.event_name == 'workflow_dispatch' && inputs.jdm_version  || 'master'}}
+      version: ${{ github.event_name == 'workflow_dispatch' && inputs.version  || 'master'}}
       #12 bookworm stable
       distro: 12-slim
       push: true

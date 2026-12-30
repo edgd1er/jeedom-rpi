@@ -3,6 +3,7 @@ ARG DISTRO=13-slim
 FROM debian:${DISTRO} AS base
 
 ARG DISTRO
+ARG VERSION
 ARG aptCacher
 # hadolint ignore=DL3064
 ENV WEBSERVER_HOME=/var/www/html \
@@ -20,21 +21,9 @@ ENV WEBSERVER_HOME=/var/www/html \
     DB_PORT=3306 \
     XDEBUG=0 \
     XDEBUG_HOST=localhost \
-    XEBUG_PORT=9003
+    XDEBUG_PORT=9003
 
 EXPOSE 80 443
-
-LABEL org.opencontainers.image.authors='edgd1er@hotmail.com'
-LABEL org.opencontainers.image.description='Optimised Jeedom Docker image'
-
-# labels follows opencontainers convention
-LABEL org.opencontainers.image.title='Jeedom'
-LABEL org.opencontainers.image.url='https://www.jeedom.com/'
-LABEL org.opencontainers.image.documentation='https://doc.jeedom.com/'
-LABEL org.opencontainers.image.source='https://github.com/jeedom/core'
-LABEL org.opencontainers.image.vendor='Jeedom SAS'
-LABEL org.opencontainers.image.licenses='GNU GENERAL PUBLIC LICENSE'
-LABEL org.opencontainers.image.version='${VERSION}-${DISTRO}'
 
 # Optimisation des couches
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -49,10 +38,9 @@ RUN if [[ -n ${aptCacher:-""} ]]; then \
     printf "#/etc/dpkg/dpkg.cfg.d/01_nodoc\n\n# Suppression des locales\npath-exclude=/usr/share/locale/*\n\n# Suppression des pages de manuel\npath-exclude=/usr/share/man/*\n\n# Suppression de la documentation\npath-exclude=/usr/share/doc/*\npath-include=/usr/share/doc/*/copyright" | tee /etc/dpkg/dpkg.cfg.d/03nodoc && \
     # Installation des dépendances de base
     apt-get update && apt-get install -o Dpkg::Options::="--force-confdef" -y --no-install-recommends \
-        wget rsync lsof iproute2 curl net-tools gettext snmp \
-        curl net-tools gettext snmp iputils-ping librsync-dev \
+        wget rsync lsof iproute2 curl net-tools gettext snmp curl iputils-ping librsync-dev \
         passwd usbutils usb.ids ca-certificates unzip sudo cron plocate tar logrotate fail2ban \
-        htop vim smbclient git libexpat1 ssl-cert ffmpeg usbutils ssh espeak-ng \
+        htop vim smbclient git libexpat1 ssl-cert ffmpeg ssh espeak-ng \
         at mariadb-client mariadb-common bzip2 gpg gpg-agent gpgconf xz-utils udev jq \
         apache2 apache2-utils npm supervisor python3-pip nodejs npm && \
     # Installation de Node.js via n
@@ -89,11 +77,32 @@ RUN apt-get update && if [[ ${DISTRO} =~ (buster|10) ]]; then \
 FROM base AS final
 
 ARG aptCacher
+# Jeedom version
 ARG VERSION
 ENV VERSION=${VERSION}
 
+
+LABEL org.opencontainers.image.authors='edgd1er@hotmail.com'
+LABEL org.opencontainers.image.description='Optimised Jeedom Docker image'
+
+# labels follows opencontainers convention
+LABEL org.opencontainers.image.title='Jeedom'
+LABEL org.opencontainers.image.url='https://www.jeedom.com/'
+LABEL org.opencontainers.image.documentation='https://doc.jeedom.com/'
+LABEL org.opencontainers.image.source='https://github.com/jeedom/core'
+LABEL org.opencontainers.image.vendor='Jeedom SAS'
+LABEL org.opencontainers.image.licenses='GNU GENERAL PUBLIC LICENSE'
+LABEL org.opencontainers.image.version="${VERSION}-${DISTRO}"
+
 WORKDIR /var/www/html
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Empreinte du core jeedom (SHA du commit de la ref VERSION) : cache-buster
+# place juste avant les layers qui telechargent depuis une ref mutable.
+# L'invalidation cascade vers le bas : seul le stage final est rebuild,
+# tout le stage base (apt, node...) reste en cache.
+ARG CACHEBUST=""
+RUN echo "empreinte core jeedom: ${CACHEBUST}"
 
 # Préparation de l'installation de Jeedom
 RUN echo "Installation de Jeedom VERSION: ${VERSION}" && \
